@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/hpcsc/stash/internal/api"
 	"github.com/hpcsc/stash/internal/api/google"
 	"github.com/hpcsc/stash/internal/api/middleware"
@@ -28,7 +29,9 @@ import (
 	coreUseCases "github.com/hpcsc/stash/internal/use_cases"
 	"github.com/hpcsc/stash/internal/use_cases/item/event"
 	"github.com/hpcsc/stash/internal/use_cases/item/items"
+	tagEvent "github.com/hpcsc/stash/internal/use_cases/tag/event"
 	"github.com/hpcsc/stash/internal/use_cases/tag/tags"
+	trashEvent "github.com/hpcsc/stash/internal/use_cases/trash/event"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -129,8 +132,21 @@ func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registr
 	}
 
 	eventTypes := []string{
+		event.NoteCaptured{}.EventType(),
+		event.LinkCaptured{}.EventType(),
+		event.ImageCaptured{}.EventType(),
+		event.FileCaptured{}.EventType(),
+		event.NoteEdited{}.EventType(),
 		event.LinkMetadataFetched{}.EventType(),
 		event.ThumbnailGenerated{}.EventType(),
+		event.ItemKept{}.EventType(),
+		event.ItemDropped{}.EventType(),
+		event.ItemRestored{}.EventType(),
+		event.ItemDeleted{}.EventType(),
+		event.ItemTagged{}.EventType(),
+		tagEvent.TagCreated{}.EventType(),
+		tagEvent.TagRenamed{}.EventType(),
+		trashEvent.TrashEmptied{}.EventType(),
 	}
 	events, err := sub.SubscribeToAll(ctx, after, eventTypes)
 	if err != nil {
@@ -146,6 +162,49 @@ func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registr
 		}
 
 		switch payload := evt.Payload.(type) {
+		case *event.NoteCaptured:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-captured",
+				Data: map[string]string{
+					"id":   payload.ItemID.String(),
+					"type": "note",
+				},
+			})
+		case *event.LinkCaptured:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-captured",
+				Data: map[string]string{
+					"id":   payload.ItemID.String(),
+					"type": "link",
+					"url":  payload.URL,
+				},
+			})
+		case *event.ImageCaptured:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-captured",
+				Data: map[string]string{
+					"id":      payload.ItemID.String(),
+					"type":    "image",
+					"fileRef": payload.FileRef,
+				},
+			})
+		case *event.FileCaptured:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-captured",
+				Data: map[string]string{
+					"id":       payload.ItemID.String(),
+					"type":     "file",
+					"fileName": payload.FileName,
+				},
+			})
+		case *event.NoteEdited:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "note-edited",
+				Data: map[string]string{
+					"id":       payload.ItemID.String(),
+					"markdown": payload.Markdown,
+				},
+			})
 		case *event.LinkMetadataFetched:
 			hub.Broadcast(context.Background(), user, websocket.Message{
 				Type: "link-metadata-fetched",
@@ -163,8 +222,70 @@ func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registr
 					"thumbnailPath": payload.ThumbnailRef,
 				},
 			})
+		case *event.ItemKept:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-kept",
+				Data: map[string]string{"id": payload.ItemID.String()},
+			})
+		case *event.ItemDropped:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-dropped",
+				Data: map[string]string{"id": payload.ItemID.String()},
+			})
+		case *event.ItemRestored:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-restored",
+				Data: map[string]string{
+					"id":         payload.ItemID.String(),
+					"restoredTo": payload.RestoredTo,
+				},
+			})
+		case *event.ItemDeleted:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-deleted",
+				Data: map[string]string{"id": payload.ItemID.String()},
+			})
+		case *event.ItemTagged:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "item-tagged",
+				Data: map[string]any{
+					"id":     payload.ItemID.String(),
+					"tagIds": uuidStrings(payload.TagIDs),
+				},
+			})
+		case *tagEvent.TagCreated:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "tag-created",
+				Data: map[string]string{
+					"id":   payload.TagID.String(),
+					"name": payload.Name,
+				},
+			})
+		case *tagEvent.TagRenamed:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "tag-renamed",
+				Data: map[string]string{
+					"id":   payload.TagID.String(),
+					"name": payload.Name,
+				},
+			})
+		case *trashEvent.TrashEmptied:
+			hub.Broadcast(context.Background(), user, websocket.Message{
+				Type: "trash-emptied",
+				Data: map[string]any{
+					"itemIds": uuidStrings(payload.ItemIDs),
+				},
+			})
 		}
 	}
 
 	logger.Info("push event subscription stopped")
+}
+
+func uuidStrings(ids []uuid.UUID) []string {
+	strs := make([]string, len(ids))
+	for i, id := range ids {
+		strs[i] = id.String()
+	}
+	return strs
 }
