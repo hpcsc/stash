@@ -21,6 +21,8 @@ import (
 	apiTag "github.com/hpcsc/stash/internal/api/use_cases/tag"
 	"github.com/hpcsc/stash/internal/api/websocket"
 	"github.com/hpcsc/stash/internal/domain"
+	"github.com/hpcsc/stash/internal/domain/checkpoint"
+	checkpointStore "github.com/hpcsc/stash/internal/domain/checkpoint/store"
 	"github.com/hpcsc/stash/internal/domain/command"
 	"github.com/hpcsc/stash/internal/domain/event/registry"
 	"github.com/hpcsc/stash/internal/domain/event/stream"
@@ -66,8 +68,10 @@ func Register(router chi.Router, cfg *api.Config, pool *pgxpool.Pool, logger *sl
 
 	wsHub := websocket.NewHub(logger)
 
+	checkpoints := checkpointStore.NewPostgres(pool)
+
 	subCtx, cancelSub := context.WithCancel(context.Background())
-	go subscribeToPushEvents(subCtx, pool, reg, wsHub, logger)
+	go subscribeToPushEvents(subCtx, pool, reg, wsHub, checkpoints, logger)
 
 	cleanup := func() {
 		cancelSub()
@@ -122,13 +126,20 @@ func allRoutes(pool *pgxpool.Pool, issuer *session.Issuer, verifiers map[string]
 	return routes
 }
 
-func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registry.OfEvents, hub *websocket.Hub, logger *slog.Logger) {
+func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registry.OfEvents, hub *websocket.Hub, checkpoints checkpoint.Store, logger *slog.Logger) {
 	sub := subscription.NewPostgres(pool, reg, logger)
 
-	after, err := sub.LastPosition(ctx)
+	after, err := checkpoints.Get(ctx, "push-subscriber")
 	if err != nil {
-		logger.Error("failed to get last position for push subscription", "error", err)
+		logger.Error("failed to get push subscriber checkpoint", "error", err)
 		return
+	}
+	if after == nil {
+		after, err = sub.LastPosition(ctx)
+		if err != nil {
+			logger.Error("failed to get last position for push subscription", "error", err)
+			return
+		}
 	}
 
 	eventTypes := []string{
@@ -276,6 +287,10 @@ func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registr
 					"itemIds": uuidStrings(payload.ItemIDs),
 				},
 			})
+		}
+
+		if err := checkpoints.Set(ctx, "push-subscriber", evt.Position); err != nil {
+			logger.Warn("failed to save push subscriber checkpoint", "error", err)
 		}
 	}
 
