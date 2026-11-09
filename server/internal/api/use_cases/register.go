@@ -108,8 +108,9 @@ func Register(router chi.Router, cfg *api.Config, pool *pgxpool.Pool, logger *sl
 }
 
 func allRoutes(pool *pgxpool.Pool, issuer *session.Issuer, verifiers map[string]apiIdentity.IDTokenVerifier, reg *registry.OfEvents, wsHub *websocket.Hub, store storage.Storage, googleClientID string, eventBrowserUserIDs []string, logger *slog.Logger) []*route.Route {
-	bus := command.NewBus()
-	coreUseCases.RegisterHandlers(bus, stream.NewPostgres(pool, reg))
+	eventStream := stream.NewPostgres(pool, reg)
+	bus := command.NewBus(command.WithHistory(eventStream))
+	coreUseCases.RegisterHandlers(bus, eventStream)
 
 	routables := []route.Routable{
 		root.NewHandler(),

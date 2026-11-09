@@ -75,7 +75,7 @@ func consumers(pool *pgxpool.Pool, fileStore storage.Storage, logger *slog.Logge
 	eventStream := stream.NewPostgres(pool, reg)
 
 	itemRepo := item.NewRepository(eventStream)
-	bus := command.NewBus()
+	bus := command.NewBus(command.WithHistory(eventStream))
 	use_cases.RegisterHandlers(bus, eventStream)
 
 	return []*consumer.Consumer{

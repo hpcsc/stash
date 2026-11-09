@@ -7,20 +7,40 @@ import (
 	"reflect"
 	"sync"
 
+	"github.com/google/uuid"
 	"github.com/hpcsc/stash/internal/domain"
 	"github.com/hpcsc/stash/internal/domain/event"
 )
 
 const maxAttempts = 3
 
-func NewBus() *Bus {
-	return &Bus{
+type History interface {
+	HasCommand(ctx context.Context, commandID uuid.UUID) (bool, error)
+}
+
+type BusOption func(*Bus)
+
+func WithHistory(history History) BusOption {
+	return func(b *Bus) {
+		b.history = history
+	}
+}
+
+func NewBus(opts ...BusOption) *Bus {
+	b := &Bus{
 		handlerByPayload: make(map[reflect.Type]any),
 	}
+
+	for _, opt := range opts {
+		opt(b)
+	}
+
+	return b
 }
 
 type Bus struct {
 	handlerByPayload map[reflect.Type]any
+	history          History
 	mutex            sync.RWMutex
 }
 
@@ -44,9 +64,29 @@ func (b *Bus) Dispatch[P any](ctx context.Context, cmd domain.Command[P]) error 
 		if err = ctx.Err(); err != nil {
 			return err
 		}
-		if err = handler.Handle(ctx, cmd); !errors.Is(err, event.ErrConcurrencyConflict) {
+		if handled, err := b.handled(ctx, cmd.ID); err != nil || handled {
+			return err
+		}
+
+		err = handler.Handle(ctx, cmd)
+		if errors.Is(err, event.ErrDuplicateCommand) {
+			return nil
+		}
+		if !errors.Is(err, event.ErrConcurrencyConflict) {
 			return err
 		}
 	}
 	return err
+}
+
+func (b *Bus) handled(ctx context.Context, commandID uuid.UUID) (bool, error) {
+	if b.history == nil {
+		return false, nil
+	}
+
+	handled, err := b.history.HasCommand(ctx, commandID)
+	if err != nil {
+		return false, fmt.Errorf("failed to check command %s: %w", commandID, err)
+	}
+	return handled, nil
 }
