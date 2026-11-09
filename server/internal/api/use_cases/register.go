@@ -24,6 +24,7 @@ import (
 	"github.com/hpcsc/stash/internal/domain/checkpoint"
 	checkpointStore "github.com/hpcsc/stash/internal/domain/checkpoint/store"
 	"github.com/hpcsc/stash/internal/domain/command"
+	domainEvent "github.com/hpcsc/stash/internal/domain/event"
 	"github.com/hpcsc/stash/internal/domain/event/registry"
 	"github.com/hpcsc/stash/internal/domain/event/stream"
 	"github.com/hpcsc/stash/internal/domain/event/subscription"
@@ -127,7 +128,7 @@ func allRoutes(pool *pgxpool.Pool, issuer *session.Issuer, verifiers map[string]
 }
 
 func subscribeToPushEvents(ctx context.Context, pool *pgxpool.Pool, reg *registry.OfEvents, hub *websocket.Hub, checkpoints checkpoint.Store, logger *slog.Logger) {
-	sub := subscription.NewPostgres(pool, reg, logger)
+	sub := subscription.NewPostgres(pool, reg, logger, subscription.WithListenChannel(domainEvent.PushChannel))
 
 	after, err := checkpoints.Get(ctx, "push-subscriber")
 	if err != nil {
