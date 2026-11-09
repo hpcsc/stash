@@ -26,5 +26,5 @@ func (h handler) Handle(ctx context.Context, cmd domain.Command[tagCommand.Renam
 	if err := t.Rename(cmd.Payload); err != nil {
 		return err
 	}
-	return tags.Save(ctx, t, cmd.ID)
+	return tags.Save(ctx, t, cmd.Cause())
 }

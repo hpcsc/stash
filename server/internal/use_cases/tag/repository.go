@@ -35,6 +35,6 @@ func (s *Scoped) Load(ctx context.Context, id uuid.UUID) (*Tag, error) {
 	return s.events.Load[Tag](ctx, StreamID(s.user, id))
 }
 
-func (s *Scoped) Save(ctx context.Context, t *Tag, causeID uuid.UUID) error {
-	return s.events.Save(ctx, StreamID(s.user, t.ID()), t, causeID)
+func (s *Scoped) Save(ctx context.Context, t *Tag, cause domain.Cause) error {
+	return s.events.Save(ctx, StreamID(s.user, t.ID()), t, cause)
 }

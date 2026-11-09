@@ -26,5 +26,5 @@ func (h handler) Handle(ctx context.Context, cmd domain.Command[itemCommand.Drop
 	if err := i.Drop(cmd.Payload); err != nil {
 		return err
 	}
-	return items.Save(ctx, i, cmd.ID)
+	return items.Save(ctx, i, cmd.Cause())
 }

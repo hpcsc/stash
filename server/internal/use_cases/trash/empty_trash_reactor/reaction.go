@@ -52,11 +52,8 @@ func (r *Reaction) Handle(ctx context.Context, evt *domain.Event) error {
 	}
 
 	for _, itemID := range emptied.ItemIDs {
-		cmd := domain.Command[itemCommand.Delete]{
-			ID:      dispatch.CommandIDForTarget(r.Name(), evt, itemID.String()),
-			Actor:   user,
-			Payload: itemCommand.Delete{ItemID: itemID},
-		}
+		cmd := dispatch.CommandForTarget(r.Name(), evt, itemID.String(), itemCommand.Delete{ItemID: itemID})
+		cmd.Actor = user
 		err := r.bus.Dispatch(ctx, cmd)
 		if err == nil || errors.Is(err, item.ErrNotCaptured) || errors.Is(err, item.ErrNotDropped) {
 			continue

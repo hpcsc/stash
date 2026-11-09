@@ -119,5 +119,5 @@ func (r *Reaction) Handle(ctx context.Context, evt *domain.Event) error {
 		return err
 	}
 
-	return items.Save(ctx, i, dispatch.CommandIDFor(r.Name(), evt))
+	return items.Save(ctx, i, dispatch.CauseFor(r.Name(), evt))
 }

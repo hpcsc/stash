@@ -90,7 +90,7 @@ func (r *Reaction) handleImage(ctx context.Context, evt *domain.Event, user doma
 		return err
 	}
 
-	return items.Save(ctx, i, dispatch.CommandIDFor(r.Name(), evt))
+	return items.Save(ctx, i, dispatch.CauseFor(r.Name(), evt))
 }
 
 func (r *Reaction) generate(ctx context.Context, user domain.UserID, fileRef string) (string, error) {

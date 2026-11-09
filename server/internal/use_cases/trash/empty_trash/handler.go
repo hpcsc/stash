@@ -26,5 +26,5 @@ func (h handler) Handle(ctx context.Context, cmd domain.Command[trashCommand.Emp
 	if err := t.Empty(cmd.Payload); err != nil {
 		return err
 	}
-	return scoped.Save(ctx, t, cmd.ID)
+	return scoped.Save(ctx, t, cmd.Cause())
 }
