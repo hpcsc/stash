@@ -2,19 +2,23 @@ package row
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/hpcsc/stash/internal/domain"
 	"github.com/hpcsc/stash/internal/domain/event/registry"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const Columns = "id::text, stream_id, version, transaction_id, sequence, type, schema_version, data, metadata"
+const Columns = "id::text, stream_id, version, transaction_id, sequence, created_at, command_id, type, schema_version, data, metadata"
 
 type Event struct {
 	ID            string
 	StreamID      string
 	Version       uint64
 	Position      domain.Position
+	RecordedAt    time.Time
+	CommandID     pgtype.UUID
 	Type          string
 	SchemaVersion int
 	Data          []byte
@@ -24,7 +28,7 @@ type Event struct {
 func Scan(rows pgx.Rows) ([]Event, error) {
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Event, error) {
 		var e Event
-		err := r.Scan(&e.ID, &e.StreamID, &e.Version, &e.Position.TransactionID, &e.Position.Sequence, &e.Type, &e.SchemaVersion, &e.Data, &e.Metadata)
+		err := r.Scan(&e.ID, &e.StreamID, &e.Version, &e.Position.TransactionID, &e.Position.Sequence, &e.RecordedAt, &e.CommandID, &e.Type, &e.SchemaVersion, &e.Data, &e.Metadata)
 		return e, err
 	})
 }
@@ -36,11 +40,13 @@ func (e Event) ToDomain(reg *registry.OfEvents) (domain.Event, error) {
 	}
 
 	return domain.Event{
-		ID:       e.ID,
-		StreamID: e.StreamID,
-		Version:  e.Version,
-		Position: e.Position,
-		Payload:  payload,
-		Metadata: metadata,
+		ID:         e.ID,
+		StreamID:   e.StreamID,
+		Version:    e.Version,
+		Position:   e.Position,
+		RecordedAt: e.RecordedAt,
+		CommandID:  e.CommandID.Bytes,
+		Payload:    payload,
+		Metadata:   metadata,
 	}, nil
 }
