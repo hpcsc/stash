@@ -1,6 +1,6 @@
 name: stash
 subdomain: stash
 upstream: stash-api:3333
-health_path: /version
+health_path: /api/version
 websocket: true
 body_size: 100m
