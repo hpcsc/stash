@@ -109,9 +109,9 @@ A push to `main`:
 4. publishes the three images;
 5. dispatches `service-release` to `edge` with the commit SHA.
 
-`edge` pins the SHA, applies the edge infrastructure, fetches `deploy/`, renders
+`edge` resolves the SHA, applies the edge infrastructure, fetches `deploy/`, renders
 the nginx site, pulls the images, runs migrations, starts api and catchup, and
-waits for `/version`.
+waits for `/api/version`.
 
 To deploy a commit without pushing, run the `edge` **Deploy** workflow with
 `service=stash` and `ref=<sha>`.
