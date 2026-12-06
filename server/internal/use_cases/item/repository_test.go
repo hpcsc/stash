@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hpcsc/stash/internal/domain"
 	"github.com/hpcsc/stash/internal/domain/event/stream"
 	"github.com/hpcsc/stash/internal/use_cases/item"
 	itemCommand "github.com/hpcsc/stash/internal/use_cases/item/command"
@@ -27,7 +28,7 @@ func TestRepository(t *testing.T) {
 				Markdown:   "hello",
 				CapturedAt: time.Now(),
 			}))
-			require.NoError(t, alice.Save(context.Background(), &aliceItem, uuid.New()))
+			require.NoError(t, alice.Save(context.Background(), &aliceItem, domain.Cause{CommandID: uuid.New()}))
 
 			bob := repo.For("bob")
 			bobItem, err := bob.Load(context.Background(), id)

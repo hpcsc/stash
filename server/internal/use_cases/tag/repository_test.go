@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hpcsc/stash/internal/domain"
 	"github.com/hpcsc/stash/internal/domain/event/stream"
 	"github.com/hpcsc/stash/internal/use_cases/tag"
 	tagCommand "github.com/hpcsc/stash/internal/use_cases/tag/command"
@@ -22,12 +23,12 @@ func TestRepository(t *testing.T) {
 			alice := repo.For("alice")
 			var aliceTag tag.Tag
 			require.NoError(t, aliceTag.Create(tagCommand.CreateTag{TagID: id, Name: "work"}))
-			require.NoError(t, alice.Save(context.Background(), &aliceTag, uuid.New()))
+			require.NoError(t, alice.Save(context.Background(), &aliceTag, domain.Cause{CommandID: uuid.New()}))
 
 			bob := repo.For("bob")
 			var bobTag tag.Tag
 			require.NoError(t, bobTag.Create(tagCommand.CreateTag{TagID: id, Name: "work"}))
-			require.NoError(t, bob.Save(context.Background(), &bobTag, uuid.New()))
+			require.NoError(t, bob.Save(context.Background(), &bobTag, domain.Cause{CommandID: uuid.New()}))
 
 			aliceReloaded, err := alice.Load(context.Background(), id)
 			require.NoError(t, err)
@@ -45,7 +46,7 @@ func TestRepository(t *testing.T) {
 			alice := repo.For("alice")
 			var aliceTag tag.Tag
 			require.NoError(t, aliceTag.Create(tagCommand.CreateTag{TagID: id, Name: "work"}))
-			require.NoError(t, alice.Save(context.Background(), &aliceTag, uuid.New()))
+			require.NoError(t, alice.Save(context.Background(), &aliceTag, domain.Cause{CommandID: uuid.New()}))
 
 			bob := repo.For("bob")
 			bobTag, err := bob.Load(context.Background(), id)

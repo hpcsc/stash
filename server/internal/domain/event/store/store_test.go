@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hpcsc/stash/internal/domain"
 	"github.com/hpcsc/stash/internal/domain/event"
 	"github.com/hpcsc/stash/internal/domain/event/store"
 	"github.com/hpcsc/stash/internal/domain/event/stream"
@@ -30,7 +31,7 @@ func TestOfEvents(t *testing.T) {
 			s := store.New(stream.NewMemory())
 			saved := &fake.Aggregate{}
 			saved.DoSomething("1", "first", "second")
-			require.NoError(t, s.Save(context.Background(), "stream-1", saved, uuid.New()))
+			require.NoError(t, s.Save(context.Background(), "stream-1", saved, domain.Cause{CommandID: uuid.New()}))
 
 			loaded, err := s.Load[fake.Aggregate](context.Background(), "stream-1")
 
@@ -46,7 +47,7 @@ func TestOfEvents(t *testing.T) {
 			aggregate := &fake.Aggregate{}
 			aggregate.DoSomething("1", "first", "second")
 
-			require.NoError(t, s.Save(context.Background(), "stream-1", aggregate, uuid.New()))
+			require.NoError(t, s.Save(context.Background(), "stream-1", aggregate, domain.Cause{CommandID: uuid.New()}))
 
 			require.Empty(t, aggregate.Recorded())
 			require.Equal(t, uint64(2), aggregate.Version())
@@ -55,16 +56,18 @@ func TestOfEvents(t *testing.T) {
 		t.Run("stamps the ID of the cause on each saved event", func(t *testing.T) {
 			memory := stream.NewMemory()
 			s := store.New(memory)
-			causeID := uuid.New()
+			cause := domain.Cause{CommandID: uuid.New()}
+			cause.CorrelationID = cause.CommandID
+			cause.CausationID = cause.CommandID
 			aggregate := &fake.Aggregate{}
 			aggregate.DoSomething("1", "value")
 
-			require.NoError(t, s.Save(context.Background(), "stream-1", aggregate, causeID))
+			require.NoError(t, s.Save(context.Background(), "stream-1", aggregate, cause))
 
 			events, err := memory.EventsForStream(context.Background(), "stream-1")
 			require.NoError(t, err)
-			require.Equal(t, causeID, events[0].Metadata.CausationID)
-			require.Equal(t, causeID, events[0].Metadata.CorrelationID)
+			require.Equal(t, cause.CommandID, events[0].Metadata.CausationID)
+			require.Equal(t, cause.CommandID, events[0].Metadata.CorrelationID)
 		})
 
 		t.Run("returns a concurrency conflict when the stream changed after the load", func(t *testing.T) {
@@ -75,9 +78,9 @@ func TestOfEvents(t *testing.T) {
 			require.NoError(t, err)
 			first.DoSomething("1", "first")
 			second.DoSomething("1", "second")
-			require.NoError(t, s.Save(context.Background(), "stream-1", first, uuid.New()))
+			require.NoError(t, s.Save(context.Background(), "stream-1", first, domain.Cause{CommandID: uuid.New()}))
 
-			err = s.Save(context.Background(), "stream-1", second, uuid.New())
+			err = s.Save(context.Background(), "stream-1", second, domain.Cause{CommandID: uuid.New()})
 
 			require.ErrorIs(t, err, event.ErrConcurrencyConflict)
 			require.NotEmpty(t, second.Recorded())
