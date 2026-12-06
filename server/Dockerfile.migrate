@@ -1,0 +1,8 @@
+FROM migrate/migrate:v4.18.2
+
+WORKDIR /app
+COPY migrations /app/migrations
+COPY scripts/local/migrate/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]

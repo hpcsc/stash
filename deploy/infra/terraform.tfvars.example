@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars or vars/production.tfvars. Never commit secrets:
+# neon_api_key and cloudflare_api_token come from TF_VAR_* in CI.
+
+project_name = "stash"
+
+neon_org_id    = "org-xxxx-xxxx"
+neon_region_id = "aws-us-east-1"
+
+cloudflare_account_id = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+r2_bucket_name        = "stash-files"

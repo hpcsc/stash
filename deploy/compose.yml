@@ -1,0 +1,38 @@
+name: stash
+
+services:
+  migrate:
+    image: ghcr.io/hpcsc/stash-migrate:${SERVICE_VERSION}
+    restart: "no"
+    env_file: .env
+    environment:
+      DB_PORT: ${DB_HOST_PORT:-5432}
+
+  api:
+    image: ghcr.io/hpcsc/stash-api:${SERVICE_VERSION}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      edge:
+        aliases:
+          - stash-api
+
+  catchup:
+    image: ghcr.io/hpcsc/stash-catchup:${SERVICE_VERSION}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      edge:
+        aliases:
+          - stash-catchup
+
+networks:
+  edge:
+    external: true
+    name: edge

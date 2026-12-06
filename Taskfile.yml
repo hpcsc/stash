@@ -102,22 +102,20 @@ tasks:
       - ./scripts/reset-db.sh .env.production
       - docker compose --env-file .env.production -f docker-compose.production.yml start api catchup web
 
-  cloud:up:
-    desc: start the cloud stack from published images (docs/cloud-deploy.md)
-    dir: server
+  deploy:infra:init:
+    desc: initialise the app infrastructure state (deploy/infra)
+    dir: deploy/infra
     cmds:
-      - docker compose --env-file .env.cloud -f docker-compose.cloud.yml up -d
+      - terraform init
 
-  cloud:down:
-    desc: stop the cloud stack
-    dir: server
+  deploy:infra:plan:
+    desc: plan the app-owned Neon + R2 resources
+    dir: deploy/infra
     cmds:
-      - docker compose --env-file .env.cloud -f docker-compose.cloud.yml down
+      - terraform plan -var-file=vars/production.tfvars
 
-  cloud:reset-db:
-    desc: wipe all user data from the cloud database (stops api/catchup first)
-    dir: server
+  deploy:infra:apply:
+    desc: apply the app-owned Neon + R2 resources
+    dir: deploy/infra
     cmds:
-      - docker compose --env-file .env.cloud -f docker-compose.cloud.yml stop api catchup
-      - ./scripts/reset-db.sh .env.cloud
-      - docker compose --env-file .env.cloud -f docker-compose.cloud.yml start api catchup
+      - terraform apply -var-file=vars/production.tfvars

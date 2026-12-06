@@ -29,3 +29,9 @@ bin
 
 # Runtime file storage (STORAGE_DIR)
 server/data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log

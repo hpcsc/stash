@@ -63,11 +63,13 @@ but signing in needs a real Google OAuth client ID — see
 ## Deploy
 
 To run Stash as a self-hosted service with `docker compose` — and reach it from your phone
-over Tailscale — see [docs/self-hosting.md](docs/self-hosting.md). To run it on a cloud
-provider with managed Postgres and an S3 bucket, see
-[docs/cloud-deploy.md](docs/cloud-deploy.md). To provision that cloud stack with Terraform
-(GCP + Neon + R2) and deploy from GitHub Actions, see
-[docs/deploy.md](docs/deploy.md).
+over Tailscale — see [docs/self-hosting.md](docs/self-hosting.md).
+
+Production runs on the shared edge in the separate `edge` repository: the VM, proxy,
+tunnel, and deploy engine live there. This repository owns its service contract in
+`deploy/` (`service.yaml`, `compose.yml`, `env.example`), the `api`, `catchup`, and
+`migrate` images, and its own Neon + R2 resources in `deploy/infra/`. See
+[deploy/README.md](deploy/README.md).
 
 ## Sign in
 

@@ -5,7 +5,6 @@
 # Usage:
 #   cd server
 #   ./scripts/reset-db.sh              # uses .env.local
-#   ./scripts/reset-db.sh .env.cloud   # uses .env.cloud
 #   ./scripts/reset-db.sh .env.production
 
 set -e
