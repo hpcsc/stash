@@ -66,7 +66,9 @@
     creating = true
     try {
       const id = await createTag(name)
-      tags = [...tags, { id, name }]
+      if (!tags.some((t) => t.id === id)) {
+        tags = [...tags, { id, name }]
+      }
       selected = new Set(selected).add(id)
       query = ''
     } catch (e) {
@@ -99,10 +101,8 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="backdrop" onclick={oncancel} onkeydown={handleKeydown}>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="picker" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Pick tags">
+  <div class="picker" onclick={(e) => e.stopPropagation()} onkeydown={handleKeydown} role="dialog" aria-modal="true" aria-label="Pick tags" tabindex="-1">
     <h3>Pick tags</h3>
 
     {#if error}
