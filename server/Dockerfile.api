@@ -13,7 +13,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 # Build the API binary.
-FROM golang:1.27.3 AS go-build
+FROM golang:1.27.4 AS go-build
 WORKDIR /build
 
 ARG VERSION=main
